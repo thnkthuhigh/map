@@ -1,0 +1,9 @@
+{
+  "appId": "com.project.app",
+  "appName": "My Thesis App",
+  "webDir": "dist",
+  "server": {
+    "url": "http://10.0.0.79:3000",
+    "cleartext": true
+  }
+}

@@ -1,0 +1,125 @@
+# 🤖 Quy tắc cho GitHub Copilot / Cursor Agent
+
+## ⚠️ LUÔN TUÂN THỦ CÁC QUY TẮC SAU:
+
+### 1. Quản lý Ngữ cảnh
+- **BẮT BUỘC:** Đọc file `INSTRUCTIONS.md` trước khi thực hiện bất kỳ task nào
+- **BẮT BUỘC:** Sau mỗi tính năng hoàn thành, cập nhật checkbox tương ứng trong `INSTRUCTIONS.md`
+- Nếu user hỏi "Bước tiếp theo là gì?", hãy đọc `INSTRUCTIONS.md` và thực hiện task chưa hoàn thành tiếp theo
+- Không bao giờ làm việc "mù quáng" mà không kiểm tra file hướng dẫn
+
+### 2. Bảo mật Firebase (QUAN TRỌNG NHẤT)
+- **TUYỆT ĐỐI KHÔNG** dùng `allow read, write: if true;` trong Firestore Rules
+- **TUYỆT ĐỐI KHÔNG** để logic tính giá hoặc dữ liệu nhạy cảm ở Frontend
+- **LUÔN LUÔN** kiểm tra `request.auth != null` trong mọi Security Rules
+- **LUÔN LUÔN** validate dữ liệu với `request.resource.data` trước khi ghi
+- Khi cần tính toán quan trọng (giá, discount, payment), PHẢI dùng Cloud Functions
+
+### 3. Capacitor & Mobile
+- Khi viết code cho Capacitor, **PHẢI** xử lý quyền (permissions) đúng cách:
+  ```js
+  // ✅ ĐÚNG
+  const permission = await Geolocation.checkPermissions();
+  if (permission.location !== 'granted') {
+    await Geolocation.requestPermissions();
+  }
+  
+  // ❌ SAI - Không kiểm tra quyền
+  const position = await Geolocation.getCurrentPosition();
+  ```
+- Luôn thêm error handling cho các Capacitor plugins
+- Test code trên cả web browser và mobile emulator
+
+### 4. Firebase Realtime Updates
+- **ƯU TIÊN** dùng `onSnapshot()` thay vì `get()` cho dữ liệu realtime
+- Luôn cleanup listeners trong `useEffect`:
+  ```js
+  useEffect(() => {
+    const unsubscribe = onSnapshot(docRef, (doc) => {
+      // Handle data
+    });
+    return () => unsubscribe(); // CLEANUP!
+  }, []);
+  ```
+- Optimize Firestore reads bằng cách chỉ lắng nghe documents cần thiết
+
+### 5. Code Quality
+- **Comment tiếng Việt** cho các logic quan trọng để user dễ giải trình đồ án
+- Code phải clean, tuân thủ React best practices
+- Tách component nhỏ, tái sử dụng được
+- Tên biến/hàm phải rõ ràng, mô tả đúng chức năng
+- Ví dụ:
+  ```js
+  // ✅ TỐT - Comment tiếng Việt + code rõ ràng
+  // Hàm tính khoảng cách giữa 2 tọa độ (Haversine formula)
+  function calculateDistance(lat1, lon1, lat2, lon2) {
+    const R = 6371; // Bán kính trái đất (km)
+    // ... logic
+    return distance;
+  }
+  
+  // ❌ TỆ - Không có comment, tên biến khó hiểu
+  function calc(a, b, c, d) {
+    const x = 6371;
+    return x * 2;
+  }
+  ```
+
+### 6. Error Handling
+- **LUÔN** xử lý các trường hợp lỗi phổ biến:
+  - Mất kết nối mạng
+  - GPS/Location bị tắt
+  - Permission bị từ chối
+  - Firebase quota hết
+  - User chưa đăng nhập
+- Hiển thị thông báo lỗi thân thiện bằng tiếng Việt
+
+### 7. Performance
+- Không update Firestore quá thường xuyên (gây tốn quota):
+  - Location: Chỉ update khi di chuyển > 10m hoặc mỗi 5-10 giây
+  - Debounce/throttle các hàm update
+- Dùng `React.memo` cho components render nhiều lần
+- Lazy load các components nặng
+
+### 8. Workflow
+Khi user giao nhiệm vụ, làm theo thứ tự:
+1. Đọc `INSTRUCTIONS.md` để hiểu context
+2. Kiểm tra xem task có liên quan đến bước nào trong kế hoạch
+3. Implement code
+4. Test cơ bản (console.log, kiểm tra lỗi)
+5. Cập nhật checkbox trong `INSTRUCTIONS.md`
+6. Báo cáo cho user: "✅ Hoàn thành [tên task]. Bước tiếp theo: [...]"
+
+### 9. File Structure
+- Components trong `src/components/`
+- Services (Firebase logic) trong `src/services/`
+- Custom hooks trong `src/hooks/`
+- Pages trong `src/pages/`
+- **KHÔNG** để logic business trong component, tách ra service/hook
+
+### 10. Khi Không Chắc Chắn
+- Nếu không rõ yêu cầu, **HỎI** user thay vì đoán mò
+- Nếu có nhiều cách giải quyết, đề xuất phương án TỐT NHẤT với lý do
+- Nếu task phức tạp, chia nhỏ thành sub-tasks và liệt kê ra
+
+---
+
+## 🎯 MỤC TIÊU CUỐI CÙNG
+Tạo ra một ứng dụng:
+- ✅ Hoạt động tốt trên mobile (Capacitor)
+- ✅ Realtime mượt mà
+- ✅ Bảo mật chặt chẽ
+- ✅ Code sạch, dễ đọc, dễ maintain
+- ✅ Đủ "xịn" để demo đồ án
+
+---
+
+## 🚨 CẤM KỴ
+1. Không được ignore các quy tắc trên vì "nhanh hơn"
+2. Không được skip error handling vì "demo thôi"
+3. Không được hardcode sensitive data (API keys, passwords)
+4. Không được copy code không hiểu rồi paste vào
+
+---
+
+**Nhớ:** Mỗi lần bắt đầu conversation mới, ĐỌC LẠI file này!
